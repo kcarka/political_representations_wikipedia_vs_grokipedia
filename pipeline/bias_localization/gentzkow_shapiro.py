@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 
 from collections import Counter
+from scipy.stats import entropy
 
 # Path of this file: pipeline/bias_localization/gentzkow_shapiro.py
 CURRENT_FILE = Path(__file__).resolve()
@@ -68,19 +69,17 @@ def import_extract_Congress_Record_vocabulary():
     dataframes = [pd.read_csv(file, sep="|", header=0) for file in congress_files]
     phrases = []
     ideologies = []
-    for dataframe in dataframes:
-        for phrase, partisanship in zip(dataframe["phrase"], dataframe["partisanship"]):
-            if phrase in phrases:
+    for dataframe in dataframes:                                                                # For each congress session
+        for phrase, partisanship in zip(dataframe["phrase"], dataframe["partisanship"]):        # For each bigram and partisanship score in the session
+            if phrase in phrases:                                                               # If the bigram has already been stored, then we only add the partisanship score.
                 ideologies[phrases.index(phrase)].append(partisanship)
-            else:
+            else:                                                                               # If it is a new bigrams, then we save it with its partisanship score.
                 phrases.append(phrase)
                 ideologies.append([partisanship])
     ideologies = [np.mean(ideology) for ideology in ideologies]
     # Standardize ideologies to have [-1, 1] range
     min_ideology = min(ideologies)
     max_ideology = max(ideologies)
-    mean_ideology = np.mean(ideologies)
-    std_ideology = np.std(ideologies)
     #ideologies = [(i - mean_ideology) / std_ideology for i in ideologies] # z-score
     ideologies = [(ideology - min_ideology) / (max_ideology - min_ideology) * 2 - 1 for ideology in ideologies] # min-max normalization
     # Create dataframe
@@ -142,24 +141,29 @@ def preprocessing_entity(content, df_congress):
         bias_score.append(df_congress.loc[df_congress["phrases"] == phrase, "ideologies"].iloc[0])
     
     # Calculate IDF-TF for each phrase
-    vectorizer = TfidfVectorizer(vocabulary=df_congress["phrases"], ngram_range=(2, 2))
-    tfidf_matrix = vectorizer.fit_transform([lowercased_text])
+    # vectorizer = TfidfVectorizer(
+    #     vocabulary=df_congress["phrases"],
+    #     ngram_range=(2, 2)
+    #     norm=True,          
+    #     use_idf=True,
+    #     smooth_idf=True,
+    #     sublinear_tf=True
+    # )
+    # tfidf_matrix = vectorizer.fit_transform([lowercased_text])
     # Map phrases to their TF-IDF scores
-    tfidf_scores = []
-    for phrase in unique_phrases:
-        index = vectorizer.vocabulary_.get(phrase)
-        tfidf_scores.append(tfidf_matrix[0, index])
-
+    # tfidf_scores = []
+    # for phrase in unique_phrases:
+    #     index = vectorizer.vocabulary_.get(phrase)
+    #     tfidf_scores.append(tfidf_matrix[0, index])
     # Create dataframe
     df_article = pd.DataFrame(data={
         'phrases': unique_phrases,
         'relative_frequency': relative_frequencies,
-        'tf-idf': tfidf_scores,
+        # 'tf-idf': tfidf_scores,
         'score': bias_score
     })
 
     return df_article
-
 
 
 def estimate_ideology_entity(df_entity):
@@ -172,15 +176,16 @@ def estimate_ideology_entity(df_entity):
     - Dataframe with columns: 'phrase', 'relative_frequence', 'score' for each entity.
 
     Output:
-    - bias : Ideology estimation for the entity.
+    - gs_bias : Ideology estimation of Gentzkow and Shapiro approach for the entity.
     - orientation: Political party conclusion for the entity.
     """
     # If df_entity is empty, there are no partisanship bigrams, so the entity is neutral
     if df_entity.empty:
-        bias = 0
+        gs_bias = 0
     else:
-        bias = np.dot(df_entity['relative_frequency'], df_entity['score'])/ sum(df_entity['relative_frequency'])
-    return bias
+        gs_bias = np.dot(df_entity['relative_frequency'], df_entity['score'])/ sum(df_entity['relative_frequency'])
+    return gs_bias
+
 
 def estimate_orientation_entity(bias):
     if bias > 0:
@@ -279,7 +284,6 @@ def plot_distribution_entity(df_entity, entity_name = "", unity = "Bigrams"):
     plt.show()
 
     return
-
 
 
 
