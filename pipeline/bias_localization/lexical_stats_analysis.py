@@ -61,7 +61,8 @@ def import_Congress_Record_vocabulary():
                     "phrase": phrase,
                     "rep_scores": [],
                     "dem_scores": [],
-                    "neu_scores": []
+                    "neu_scores": [],
+                    "scores":[]
                 }
             if partisanship > 0:
                 # Republican
@@ -72,6 +73,7 @@ def import_Congress_Record_vocabulary():
             else:
                 # Neutral
                 data[phrase]["neu_scores"].append(partisanship)
+            data[phrase]["scores"].append(partisanship)
     
     # Create dataframe
     df = pd.DataFrame(list(data.values()))
@@ -85,6 +87,7 @@ def import_Congress_Record_vocabulary():
     # Scores mean
     df["mean_rep"] = df["rep_scores"].apply(lambda x: np.mean(x) if x else 0)
     df["mean_dem"] = df["dem_scores"].apply(lambda x: np.mean(x) if x else 0)
+    df["ideologies"] = df["scores"].apply(lambda x: np.mean(x) if x else 0)
 
     print(df.head())
     print("Number of bigrams in the vocabulary:", df.shape[0])

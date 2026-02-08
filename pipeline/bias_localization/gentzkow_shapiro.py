@@ -77,11 +77,6 @@ def import_extract_Congress_Record_vocabulary():
                 phrases.append(phrase)
                 ideologies.append([partisanship])
     ideologies = [np.mean(ideology) for ideology in ideologies]
-    # Standardize ideologies to have [-1, 1] range
-    min_ideology = min(ideologies)
-    max_ideology = max(ideologies)
-    #ideologies = [(i - mean_ideology) / std_ideology for i in ideologies] # z-score
-    ideologies = [(ideology - min_ideology) / (max_ideology - min_ideology) * 2 - 1 for ideology in ideologies] # min-max normalization
     # Create dataframe
     data = {
         "phrases": phrases,
