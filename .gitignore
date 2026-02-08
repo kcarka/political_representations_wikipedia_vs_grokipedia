@@ -209,6 +209,7 @@ __marimo__/
 # Project outputs
 data/outputs/*.html
 data/outputs/*.json
+data/.DS_Store
 *.zip
 /data/CongressRecord/vocabulary
 /data/CongressRecord/phrase_partisanship
