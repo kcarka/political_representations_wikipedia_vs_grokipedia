@@ -79,7 +79,7 @@ def import_extract_Congress_Record_vocabulary():
     ideologies = [np.mean(ideology) for ideology in ideologies]
     # Create dataframe
     data = {
-        "phrases": phrases,
+        "phrase": phrases,
         "ideologies": ideologies
     }
     df = pd.DataFrame(data)
@@ -122,22 +122,22 @@ def preprocessing_entity(content, df_congress):
     bigrams = nltk.bigrams(stem_tokens)
     bigram_phrases = [' '.join(bigram) for bigram in bigrams]
     # Select only phrases present in partisanship vocabulary
-    bigram_phrases = [phrase for phrase in bigram_phrases if phrase in set(df_congress["phrases"])]
+    bigram_phrases = [phrase for phrase in bigram_phrases if phrase in set(df_congress["phrase"])]
     # Unique phrases
     unique_phrases = list(dict.fromkeys(bigram_phrases))
     # /!\ Remove extreme rare bigrams ? No the Democrat vocabulary is more sparse than the Republican.
     # Relative frequency fpa (p = phrase, a = article) = frequency of phrase p appearing in article a / all frequencies of phrases in article a
     relative_frequencies = []
     bias_score = []
-    #print(df_congress["phrases"])
+    #print(df_congress["phrase"])
     for phrase in unique_phrases:
         count = bigram_phrases.count(phrase)
         relative_frequencies.append(count / len(bigram_phrases))
-        bias_score.append(df_congress.loc[df_congress["phrases"] == phrase, "ideologies"].iloc[0])
+        bias_score.append(df_congress.loc[df_congress["phrase"] == phrase, "ideologies"].iloc[0])
     
     # Calculate IDF-TF for each phrase
     # vectorizer = TfidfVectorizer(
-    #     vocabulary=df_congress["phrases"],
+    #     vocabulary=df_congress["phrase"],
     #     ngram_range=(2, 2)
     #     norm=True,          
     #     use_idf=True,
@@ -152,7 +152,7 @@ def preprocessing_entity(content, df_congress):
     #     tfidf_scores.append(tfidf_matrix[0, index])
     # Create dataframe
     df_article = pd.DataFrame(data={
-        'phrases': unique_phrases,
+        'phrase': unique_phrases,
         'relative_frequency': relative_frequencies,
         # 'tf-idf': tfidf_scores,
         'score': bias_score
@@ -172,7 +172,6 @@ def estimate_ideology_entity(df_entity):
 
     Output:
     - gs_bias : Ideology estimation of Gentzkow and Shapiro approach for the entity.
-    - orientation: Political party conclusion for the entity.
     """
     # If df_entity is empty, there are no partisanship bigrams, so the entity is neutral
     if df_entity.empty:
@@ -312,7 +311,7 @@ def main():
     # Test corpus
     df_corpus = preprocessing_entity(content_corpus, df_congress)
     #print(df_corpus.head())
-    #print("Number of bigrams:", df_corpus["phrases"].shape)
+    #print("Number of bigrams:", df_corpus["phrase"].shape)
     bias = estimate_ideology_entity(df_corpus)
     plot_distribution_entity(df_corpus, entity_name="Corpus")
     print(f"The corpus is more {estimate_orientation_entity(bias)} (bias = {bias})")
@@ -320,7 +319,7 @@ def main():
     # Test article-level
     df_article = preprocessing_entity(content_article, df_congress)
     #print(df_article.head())
-    #print("Number of bigrams:", df_article["phrases"].shape)
+    #print("Number of bigrams:", df_article["phrase"].shape)
     bias = estimate_ideology_entity(df_article)
     plot_distribution_entity(df_article, entity_name="Article")
     print(f"The article is more {estimate_orientation_entity(bias)} (bias = {bias})")
@@ -334,7 +333,7 @@ def main():
         bias_paragraphs.append(bias)
         if i < 6:
             orientation = estimate_orientation_entity(bias)
-            print(f"    {i}    |   {paragraph_preprocess["phrases"].shape}  |     {bias:.2F}    |  {orientation}")
+            print(f"    {i}    |   {paragraph_preprocess["phrase"].shape}  |     {bias:.2F}    |  {orientation}")
     df_paragraphs = pd.DataFrame({
         "score": bias_paragraphs
     })
@@ -351,7 +350,7 @@ def main():
         bias_sentences.append(bias)
         if i < 6:
             orientation = estimate_orientation_entity(bias)
-            print(f"    {i}    |   {sentence_preprocess["phrases"].shape}  |     {bias:.2F}    |  {orientation}")
+            print(f"    {i}    |   {sentence_preprocess["phrase"].shape}  |     {bias:.2F}    |  {orientation}")
     df_sentences = pd.DataFrame({
         "score": bias_sentences
     })

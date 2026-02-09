@@ -27,17 +27,13 @@ PROJECT_ROOT = PIPELINE_DIR.parent
 # data/CongressRecord/
 DATA_DIR = PROJECT_ROOT / "data" / "CongressRecord"
 
-def estimate_tfidf_corpus(corpus, entities, df_congress):
+def fit_tfidf_vectorizer(corpus, vocabulary):
     """
-    corpus: list[str]  (articles Wikipedia / Grokipedia)
-    entities: list[str]  (content of entities)
-    df_congress: list[str]  (Congress bigrams)
-
-    return: DataFrame (documents x bigrams)
+    Docstring for fit_tfidf_vectorizer
+    
+    :param corpus: list[str]  (articles Wikipedia / Grokipedia)
+    :param vocabulary: list[str] (Congress bigrams)
     """
-    vocabulary = df_congress['phrase'].tolist()
-    ideology_vector = df_congress['ideologies'].tolist()
-
     vectorizer = TfidfVectorizer(
         ngram_range=(2, 2),
         vocabulary=vocabulary,
@@ -46,15 +42,24 @@ def estimate_tfidf_corpus(corpus, entities, df_congress):
         sublinear_tf=True,
         norm=None
     )
+    vectorizer.fit([doc.lower() for doc in corpus])
+    return vectorizer
 
-    vectorizer.fit([content.lower() for content in corpus])
+
+def estimate_tfidf_entities(entities, ideology_vector, vectorizer):
+    """
+    entities: list[str]  (content of entities)
+
+    return: list[float] (Bias for each entity)
+    """
     
     biases = []
+    
+
     # Bias for each entity
     for entity in entities:
         tfidf_entity = vectorizer.transform([entity.lower()])
-        weights = tfidf_entity.toarray().flatten()
-        scores = ideology_vector 
+        weights = tfidf_entity.toarray().flatten() 
 
         if weights.sum() == 0:
             bias = 0.0
@@ -122,26 +127,28 @@ def main():
     # Get sentences
     content_sentence = [ s.strip() for s in content_article.split(".") if s.strip()]
 
-    
+    vectorizer = fit_tfidf_vectorizer(content_corpus, df_congress['phrase'].tolist())
+    ideologies = df_congress['ideologies'].tolist()
     # Test corpus
-    bias_corpus = estimate_tfidf_corpus(content_corpus, [''.join(content_corpus)], df_congress)
+    bias_corpus = estimate_tfidf_entities([''.join(content_corpus)], ideologies, vectorizer)
     plot_bias_by_entities(bias_corpus, "Corpus")
     print(f"The corpus is more {estimate_orientation_entity(np.mean(bias_corpus))} (Mean bias = {np.mean(bias_corpus)})")
-
+    print(bias_corpus)
     # Test article-level
-    bias_article = estimate_tfidf_corpus(content_corpus, content_corpus, df_congress )
+    bias_article = estimate_tfidf_entities(content_corpus, ideologies, vectorizer )
     plot_bias_by_entities(bias_article, "Article")
     print(f"The article is more {estimate_orientation_entity(np.mean(bias_article))} (Mean bias = {np.mean(bias_article)})")
-
+    print(bias_article)
     # Test paragraph-level
-    bias_paragraph = estimate_tfidf_corpus(content_corpus, content_paragraph, df_congress)
+    bias_paragraph = estimate_tfidf_entities(content_paragraph, ideologies, vectorizer)
     plot_bias_by_entities(bias_paragraph, "Paragraphs")
     print(f"Paragraphs are more {estimate_orientation_entity(np.mean(bias_paragraph))} (Mean bias = {np.mean(bias_paragraph)})")
-
+    print(bias_paragraph)
     # Test sentence-level
-    bias_sentence = estimate_tfidf_corpus(content_corpus, content_sentence, df_congress)
+    bias_sentence = estimate_tfidf_entities( content_sentence, ideologies, vectorizer)
     plot_bias_by_entities(bias_sentence, "Sentences")
     print(f"Sentences are more {estimate_orientation_entity(np.mean(bias_sentence))} (Mean bias = {np.mean(bias_sentence)})")
+    print(bias_sentence)
 
 if __name__ == "__main__":
     main()

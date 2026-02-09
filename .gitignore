@@ -213,3 +213,5 @@ data/.DS_Store
 *.zip
 /data/CongressRecord/vocabulary
 /data/CongressRecord/phrase_partisanship
+data/outputs/failed_crawls.csv
+data/outputs/political_leaning.csv
