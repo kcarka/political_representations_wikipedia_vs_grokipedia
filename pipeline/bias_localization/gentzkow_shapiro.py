@@ -15,6 +15,7 @@ import re
 
 from collections import Counter
 from scipy.stats import entropy
+from lexical_stats_analysis import import_Congress_Record_vocabulary
 
 # Path of this file: pipeline/bias_localization/gentzkow_shapiro.py
 CURRENT_FILE = Path(__file__).resolve()
